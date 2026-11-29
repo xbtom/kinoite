@@ -8,7 +8,7 @@ set -euo pipefail
 echo "Removing unneeded packages..."
 
 dnf5 remove -y \
-    cosign toolbox \
+    toolbox \
     firefox firefox-langpacks \
     kate kate-plugins kate-krunner-plugin kwrite \
     filelight kfind kde-partitionmanager \
