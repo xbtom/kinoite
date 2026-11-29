@@ -1,6 +1,6 @@
 # Base Image
 ARG FEDORA_MAJOR_VERSION=45
-ARG BASE_IMAGE=quay.io/fedora-ostree-desktops/kinoite:${FEDORA_MAJOR_VERSION}
+ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:${FEDORA_MAJOR_VERSION}
 
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
