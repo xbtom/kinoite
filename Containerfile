@@ -1,6 +1,16 @@
 # Base Image
+#
+# FEDORA_MAJOR_VERSION is the Fedora release this image is built on. Only the Renovate
+# "Fedora release" pull request changes it (GA releases from endoflife.date), and that
+# pull request is never merged automatically. The build fails if the base image is not
+# this release (see the check in the `base` stage).
+#
+# BASE_IMAGE is the upstream image. Renovate pins it by digest (tag@sha256:...) and keeps
+# the digest current; those digest updates are merged automatically. Its tag has to match
+# FEDORA_MAJOR_VERSION, so Renovate bumps both in the same pull request. Keep the value
+# on one line: Renovate reads it from here (see .github/renovate.json5).
 ARG FEDORA_MAJOR_VERSION=45
-ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:${FEDORA_MAJOR_VERSION}
+ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:45
 
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx

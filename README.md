@@ -83,7 +83,16 @@ gh secret set SIGNING_SECRET < cosign.key
 
 ### Step 2b: Choosing Your Base Image
 
-The base image is selected by `BASE_IMAGE` in the `Containerfile`, and `FEDORA_MAJOR_VERSION` must match the Fedora release of that base image (the build fails if they do not match). This image is based on `quay.io/fedora-ostree-desktops/kinoite` and builds the NVIDIA open kernel driver from RPM Fusion against the kernel shipped by the base image. Renovate can propose a pull request when a new Fedora major release is available, and the pull request build verifies the change. The Fedora release is tracked through [endoflife.date](https://endoflife.date/fedora) rather than the base image tags, because the registry also publishes numeric tags for the next branched release and for rawhide; this way only stable (GA) releases are proposed.
+The base image is selected by `BASE_IMAGE` in the `Containerfile`, and `FEDORA_MAJOR_VERSION` must match the Fedora release of that base image (the build fails if they do not match). This image is based on `quay.io/fedora/fedora-kinoite` and builds the NVIDIA open kernel driver from RPM Fusion against the kernel shipped by the base image.
+
+`BASE_IMAGE` is pinned by digest (`quay.io/fedora/fedora-kinoite:45@sha256:...`) and [Renovate](https://docs.renovatebot.com/) keeps it up to date, as configured in `.github/renovate.json5`. This needs the [Renovate GitHub App](https://github.com/apps/renovate) (or a self-hosted Renovate) to be enabled for the repository.
+
+- When upstream rebuilds the tag, Renovate opens a pull request that refreshes the digest. It is merged automatically once the pull request build passes.
+- A new Fedora major release is proposed in a separate "Fedora release" pull request that bumps `FEDORA_MAJOR_VERSION` and the tag of `BASE_IMAGE` together. It is **never** merged automatically. It builds against the plain tag, and Renovate pins the new digest again right after you merge it.
+- The Fedora release is tracked through [endoflife.date](https://endoflife.date/fedora) rather than the base image tags, because the registry also publishes numeric tags for the next branched release and for rawhide; this way only stable (GA) releases are proposed.
+
+> **Note:** Registries such as quay.io can drop the superseded manifest of a tag soon after upstream rebuilds it, so a pinned digest may stop resolving (`manifest unknown`) when the Renovate pull request is not merged in time. If a build fails like that, merge the open Renovate digest pull request.
+
 For a base image, you can choose any of the Universal Blue images or start from a Fedora Atomic system. Below this paragraph is a dropdown with a non-exhaustive list of potential base images.
 
 <details>
@@ -106,7 +115,7 @@ If you don't know which image to pick, choosing the one your system is currently
 sudo bootc status
 ```
 
-This will show you all the info you need to know about your current image. The image you are currently on is displayed after `Booted image:`. If you use a different base image, set `BASE_IMAGE` in the `Containerfile` and keep `FEDORA_MAJOR_VERSION` matched to its Fedora release.
+This will show you all the info you need to know about your current image. The image you are currently on is displayed after `Booted image:`. If you use a different base image, set `BASE_IMAGE` in the `Containerfile` and keep `FEDORA_MAJOR_VERSION` matched to its Fedora release. The image name is also used by the Renovate rules in `.github/renovate.json5`, so update it there as well.
 
 ### Step 2c: Changing Names
 
