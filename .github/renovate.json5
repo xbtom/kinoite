@@ -125,6 +125,11 @@
       matchUpdateTypes: ["pin", "pinDigest"],
     },
     {
+      description: "git-refs (including AUR): always require manual review",
+      matchDatasources: ["git-refs"],
+      automerge: false,
+    },
+    {
       enabled: false,
       matchUpdateTypes: ["digest", "pinDigest", "pin"],
       matchDepTypes: ["container"],
