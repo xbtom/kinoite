@@ -38,9 +38,61 @@
       depNameTemplate: "fedora",
       versioningTemplate: "loose",
     },
+    {
+      customType: "regex",
+      description: "Pin git commit SHAs in build scripts via git-refs",
+      managerFilePatterns: ["/^build_files\\/.*\\.sh$/"],
+      matchStrings: [
+        "#\\s*renovate:\\s*datasource=(?<datasource>git-refs)\\s+depName=(?<depName>\\S+)\\s+branch=(?<currentValue>\\S+)\\n[A-Z0-9_]+=\"(?<currentDigest>[a-f0-9]{40})\"",
+      ],
+      versioningTemplate: "git",
+    },
+    {
+      customType: "regex",
+      description: "RyzenAdj release tag and commit SHA",
+      managerFilePatterns: ["/^build_files\\/ryzenadj-builder\\/10-build-ryzenadj\\.sh$/"],
+      matchStrings: [
+        "RYZENADJ_TAG=\"(?<currentValue>v[^\"]+)\"\\nRYZENADJ_COMMIT=\"(?<currentDigest>[a-f0-9]{40})\"",
+      ],
+      autoReplaceStringTemplate: "RYZENADJ_TAG=\"{{{newValue}}}\"\nRYZENADJ_COMMIT=\"{{{newDigest}}}\"",
+      datasourceTemplate: "github-tags",
+      depNameTemplate: "FlyGoat/RyzenAdj",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      description: "TUXEDO Control Center version (tracks GitHub tags)",
+      managerFilePatterns: ["/^build_files\\/image\\/70-install-tuxedo-control-center\\.sh$/"],
+      matchStrings: [
+        "TCC_VERSION=\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\"",
+      ],
+      datasourceTemplate: "github-tags",
+      depNameTemplate: "tuxedocomputers/tuxedo-control-center",
+      extractVersionTemplate: "^v(?<version>.+)$",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      description: "bootc-image-builder digest in env and disk build workflow",
+      managerFilePatterns: [
+        "/^image-template\\.env$/",
+        "/^\\.github\\/workflows\\/build-disk\\.yml$/",
+      ],
+      matchStrings: [
+        "BIB_IMAGE[:=]\\s*\"(?<depName>quay\\.io/centos-bootc/bootc-image-builder):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
 
   packageRules: [
+    {
+      description: "TUXEDO Control Center: wait for Fedora RPM repo to publish after GitHub tag",
+      matchDatasources: ["github-tags"],
+      matchPackageNames: ["tuxedocomputers/tuxedo-control-center"],
+      minimumReleaseAge: "3 days",
+      automerge: false,
+    },
     {
       matchDatasources: ["endoflife-date"],
       matchPackageNames: ["fedora"],
@@ -71,6 +123,11 @@
     {
       automerge: true,
       matchUpdateTypes: ["pin", "pinDigest"],
+    },
+    {
+      description: "git-refs (including AUR): always require manual review",
+      matchDatasources: ["git-refs"],
+      automerge: false,
     },
     {
       enabled: false,

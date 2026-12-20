@@ -16,26 +16,13 @@ TUX_KEY_URL="https://rpm.tuxedocomputers.com/fedora/${FEDORA_VER}/0x54840598.pub
 # 120ed28d54840598); used below to confirm the import actually landed.
 TUX_KEY_ID="54840598"
 
+# Pinned version; Renovate tracks upstream tags from tuxedocomputers/tuxedo-control-center.
+TCC_VERSION="3.1.4"
+TCC_RPM_NAME="tuxedo-control-center_${TCC_VERSION}.rpm"
+
 RPM_FILE=/tmp/tuxedo-control-center.rpm
 KEY_FILE=/tmp/tuxedo-signing-key.pub.asc
-LISTING_FILE=/tmp/tuxedo-control-center.listing.html
-trap 'rm -f "${RPM_FILE}" "${KEY_FILE}" "${LISTING_FILE}"' EXIT
-
-# Find the newest package in the repository listing. fetch retries transient
-# errors first, so a failure here means the listing is really unavailable (or
-# has no package), not that we hit one network hiccup. sort -V keeps version
-# order correct (3.1.10 is newer than 3.1.9).
-TCC_RPM_NAME=""
-if fetch "${TUX_BASE_URL}/" "${LISTING_FILE}"; then
-    TCC_RPM_NAME="$(grep -oE 'href="tuxedo-control-center_[^"]+\.rpm"' "${LISTING_FILE}" | sort -V | tail -n 1 | cut -d'"' -f2)" || TCC_RPM_NAME=""
-fi
-
-# Without a package name the download URL would point at the directory
-# itself and fail with a confusing error, so stop here with a clear one.
-if [[ -z "${TCC_RPM_NAME}" ]]; then
-    echo "ERROR: could not determine the TUXEDO Control Center rpm name from ${TUX_BASE_URL}/" >&2
-    exit 1
-fi
+trap 'rm -f "${RPM_FILE}" "${KEY_FILE}"' EXIT
 
 RPM_DOWNLOAD_URL="${TUX_BASE_URL}/${TCC_RPM_NAME}"
 

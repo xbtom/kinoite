@@ -81,6 +81,27 @@ git_clone() {
     done
 }
 
+# git_fetch_commit URL DEST COMMIT
+#
+# Fetches a single COMMIT from URL into DEST and checks it out detached,
+# retrying on failure. DEST is removed before every attempt so partial state
+# never leaks across retries or failures.
+git_fetch_commit() {
+    local url="$1" dest="$2" commit="$3" attempt=1
+
+    until rm -rf -- "${dest:?}" &&
+        mkdir -p -- "${dest}" &&
+        git -C "${dest}" init -q &&
+        git_net -C "${dest}" fetch --depth 1 "${url}" "${commit}" &&
+        git -C "${dest}" checkout --detach --quiet FETCH_HEAD; do
+        if ! _backoff "${attempt}" "git fetch ${url} ${commit}"; then
+            rm -rf -- "${dest:?}"
+            return 1
+        fi
+        attempt=$((attempt + 1))
+    done
+}
+
 # git_latest_tag URL
 #
 # Prints the highest version tag of a remote repository. Retries when the
