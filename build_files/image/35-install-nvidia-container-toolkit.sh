@@ -30,6 +30,10 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../lib/network.sh"
+
 REPO_URL="https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo"
 REPO_FILE="/etc/yum.repos.d/nvidia-container-toolkit.repo"
 
@@ -38,41 +42,22 @@ MIN_VERSION="1.18.0"
 PACKAGES=(nvidia-container-toolkit-base)
 CDI_UNITS=(nvidia-cdi-refresh.path nvidia-cdi-refresh.service)
 
-ATTEMPTS=3
-
 die() {
     echo "ERROR: $*" >&2
     exit 1
-}
-
-# The repository is served from GitHub Pages; retry with a short backoff so a
-# single transient network error does not fail the whole image build.
-retry() {
-    local attempt
-    for ((attempt = 1; attempt <= ATTEMPTS; attempt++)); do
-        if "$@"; then
-            return 0
-        fi
-        if ((attempt < ATTEMPTS)); then
-            echo "Attempt ${attempt}/${ATTEMPTS} failed: $*" >&2
-            sleep $((attempt * 10))
-        fi
-    done
-    return 1
 }
 
 # The repository is only needed while building; do not ship it in the image.
 trap 'rm -f "${REPO_FILE}"' EXIT
 
 echo "Adding the NVIDIA Container Toolkit repository..."
-retry curl --fail --silent --show-error --location \
-    --output "${REPO_FILE}" "${REPO_URL}" ||
+fetch "${REPO_URL}" "${REPO_FILE}" --retry-all-errors ||
     die "could not download ${REPO_URL}"
 grep -q '^\[nvidia-container-toolkit\]' "${REPO_FILE}" ||
     die "${REPO_FILE} does not define the nvidia-container-toolkit repository"
 
 echo "Installing ${PACKAGES[*]}..."
-retry dnf5 install -y "${PACKAGES[@]}" ||
+retry_cmd dnf5 install -y "${PACKAGES[@]}" ||
     die "could not install ${PACKAGES[*]}"
 
 # Guard against silently ending up with a toolkit that has no refresh units

@@ -8,12 +8,20 @@
 # afterwards by 50-sign-kernel-modules.sh with this image's MOK key so that it
 # loads on a Secure Boot system.
 #
+# Usage: 30-install-nvidia-driver.sh [KERNEL_VERSION]
+#
 # Responsibility: install the NVIDIA open driver only.
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../lib/kernel.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../lib/network.sh"
+
 FEDORA_VERSION="$(rpm -E %fedora)"
-KERNEL_VERSION="$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | head -n 1)"
+KERNEL_VERSION="${1:-$(get_kernel_version)}"
 EXTRA_MODULE_DIR="/usr/lib/modules/${KERNEL_VERSION}/extra"
 DRACUT_CONF="/usr/lib/dracut/dracut.conf.d/99-nvidia.conf"
 KARGS_CONF="/usr/lib/bootc/kargs.d/00-nvidia.toml"
@@ -53,21 +61,15 @@ RPMFUSION_HOSTS=(
     "https://download1.rpmfusion.org"
     "https://mirrors.rpmfusion.org"
 )
-RPMFUSION_ATTEMPTS=3
 rpmfusion_enabled=0
 for host in "${RPMFUSION_HOSTS[@]}"; do
-    for ((attempt = 1; attempt <= RPMFUSION_ATTEMPTS; attempt++)); do
-        echo "Installing RPM Fusion release packages from ${host} (attempt ${attempt}/${RPMFUSION_ATTEMPTS})..."
-        if dnf5 install -y \
-            "${host}/free/fedora/rpmfusion-free-release-${FEDORA_VERSION}.noarch.rpm" \
-            "${host}/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_VERSION}.noarch.rpm"; then
-            rpmfusion_enabled=1
-            break 2
-        fi
-        if ((attempt < RPMFUSION_ATTEMPTS)); then
-            sleep $((attempt * 10))
-        fi
-    done
+    echo "Installing RPM Fusion release packages from ${host}..."
+    if NETWORK_ATTEMPTS=3 retry_cmd dnf5 install -y \
+        "${host}/free/fedora/rpmfusion-free-release-${FEDORA_VERSION}.noarch.rpm" \
+        "${host}/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_VERSION}.noarch.rpm"; then
+        rpmfusion_enabled=1
+        break
+    fi
 done
 if ((rpmfusion_enabled == 0)); then
     echo "ERROR: failed to install the RPM Fusion release packages from any host." >&2

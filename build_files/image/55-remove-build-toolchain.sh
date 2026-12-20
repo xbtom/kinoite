@@ -8,7 +8,11 @@
 
 set -euo pipefail
 
-KERNEL_VERSION="${1:-$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | head -n 1)}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../lib/kernel.sh"
+
+KERNEL_VERSION="${1:-$(get_kernel_version)}"
 EXTRA_MODULE_DIR="/usr/lib/modules/${KERNEL_VERSION}/extra"
 
 # 30-install-nvidia-driver.sh deliberately keeps the toolchain installed: the
