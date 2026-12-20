@@ -118,3 +118,16 @@ git_latest_tag() {
     done
     printf '%s\n' "${tag}"
 }
+
+# retry_cmd COMMAND [ARG...]
+#
+# Runs COMMAND, retrying on non-zero exit status with the same attempt count
+# and delay used by the other helpers in this file.
+retry_cmd() {
+    local attempt=1
+
+    until "$@"; do
+        _backoff "${attempt}" "$*" || return 1
+        attempt=$((attempt + 1))
+    done
+}

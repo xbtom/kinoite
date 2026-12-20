@@ -44,6 +44,11 @@ jobs:
         run: |
           just check
 
+      - name: Lint Shell Scripts
+        shell: bash
+        run: |
+          just lint
+
       - name: Image Name
         id: image-name
         run: |

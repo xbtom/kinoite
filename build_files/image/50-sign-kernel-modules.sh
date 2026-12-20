@@ -10,7 +10,11 @@
 
 set -euo pipefail
 
-KERNEL_VERSION="${1:-$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../lib/kernel.sh"
+
+KERNEL_VERSION="${1:-$(get_kernel_version)}"
 
 SIGN_FILE="/usr/src/kernels/${KERNEL_VERSION}/scripts/sign-file"
 if [ ! -f "${SIGN_FILE}" ]; then
