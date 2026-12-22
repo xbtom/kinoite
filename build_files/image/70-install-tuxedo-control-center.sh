@@ -17,7 +17,7 @@ TUX_KEY_URL="https://rpm.tuxedocomputers.com/fedora/${FEDORA_VER}/0x54840598.pub
 TUX_KEY_ID="54840598"
 
 # Pinned version; Renovate tracks upstream tags from tuxedocomputers/tuxedo-control-center.
-TCC_VERSION="3.1.4"
+TCC_VERSION="3.2.0"
 TCC_RPM_NAME="tuxedo-control-center_${TCC_VERSION}.rpm"
 
 RPM_FILE=/tmp/tuxedo-control-center.rpm
