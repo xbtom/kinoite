@@ -107,13 +107,10 @@ echo "Disabling the akmod %post/%posttrans build hooks..."
 stub_akmod_hooks
 
 echo "Installing the NVIDIA open driver and userspace from RPM Fusion..."
-# IMPORTANT: use `akmod-nvidia`, not `akmod-nvidia-open`. For the 615 series the
-# open modules come from `akmod-nvidia` (it requires xorg-x11-drv-nvidia-kmodsrc,
-# i.e. NVIDIA's open-gpu-kernel-modules) and the 615 userspace provides
-# nvidia-open-kmod-common. The legacy `akmod-nvidia-open` package tracks an older
-# 595 series and does NOT satisfy xorg-x11-drv-nvidia's `nvidia-kmod >= 615`
-# dependency, so it would pull the 615 akmod in as well and leave two conflicting
-# driver generations installed.
+# IMPORTANT: use `akmod-nvidia`, not `akmod-nvidia-open`. The open modules come
+# from `akmod-nvidia`; the legacy `akmod-nvidia-open` package tracks an older
+# driver generation and does not satisfy the open userspace dependency, so using
+# it would pull in conflicting driver generations.
 dnf5 install -y \
     akmod-nvidia \
     xorg-x11-drv-nvidia \
@@ -134,14 +131,6 @@ if [[ -z "$(find "${EXTRA_MODULE_DIR}" -type f -name 'nvidia*.ko*' -print -quit)
 fi
 
 echo "Configuring dracut and kernel arguments for NVIDIA..."
-
-# RPM Fusion ships a dracut configuration for the driver. If it keeps the
-# NVIDIA modules out of the initramfs, force them in instead so the driver is
-# available early on NVIDIA-only systems (this matches the previous behaviour).
-while IFS= read -r -d '' conf; do
-    grep -q 'nvidia' "${conf}" || continue
-    sed -i 's/omit_drivers/force_drivers/g' "${conf}"
-done < <(grep -rlZ -- 'omit_drivers' /usr/lib/dracut/dracut.conf.d/ 2>/dev/null || true)
 
 mkdir -p "$(dirname "${DRACUT_CONF}")" "$(dirname "${KARGS_CONF}")"
 

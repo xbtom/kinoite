@@ -49,6 +49,7 @@ fetch "${RPM_DOWNLOAD_URL}" "${RPM_FILE}" --retry-all-errors
 
 # Verify the signature explicitly so a bad package fails the build here.
 rpm -K "${RPM_FILE}"
+# --nodeps bypasses Requires on tuxedo-drivers >= 4.0.0 or tuxedo-keyboard >= 3.1.2 and libayatana-appindicator3-1/libappindicator/libappindicator3-1.
 rpm -ivh --nodeps "${RPM_FILE}"
 
 echo "TUXEDO Control Center installed successfully."
