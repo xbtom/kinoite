@@ -10,7 +10,7 @@
 # FEDORA_MAJOR_VERSION, so Renovate bumps both in the same pull request. Keep the value
 # on one line: Renovate reads it from here (see .github/renovate.json5).
 ARG FEDORA_MAJOR_VERSION=45
-ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:45@sha256:6c3a00bc8823dfe5833f824330936771c8fce8511fb7432119d4278ce81e978e
+ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:45@sha256:84997d5707b96ec75e84e1f6519f95fe6b72de874958ef114dc95eb877471957
 
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
