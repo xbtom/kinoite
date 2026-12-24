@@ -76,7 +76,6 @@
       description: "bootc-image-builder digest in env and disk build workflow",
       managerFilePatterns: [
         "/^image-template\\.env$/",
-        "/^\\.github\\/workflows\\/build-disk\\.yml$/",
       ],
       matchStrings: [
         "BIB_IMAGE[:=]\\s*\"(?<depName>quay\\.io/centos-bootc/bootc-image-builder):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"",

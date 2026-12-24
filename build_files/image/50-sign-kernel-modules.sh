@@ -51,86 +51,95 @@ done
 
 if [ ! -e "${MOK_KEY}" ]; then
     echo "ERROR: MOK private key does not exist at ${MOK_KEY}" >&2
-elif [ ! -r "${MOK_KEY}" ]; then
-    echo "ERROR: MOK private key is not readable: ${MOK_KEY}" >&2
-elif [ ! -s "${MOK_KEY}" ]; then
-    echo "ERROR: MOK private key is empty: ${MOK_KEY}" >&2
-elif [ -z "${MOK_PUB}" ]; then
-    echo "ERROR: MOK public certificate was not found." >&2
-elif [ ! -f "${SIGN_FILE}" ]; then
-    echo "ERROR: sign-file does not exist: ${SIGN_FILE}" >&2
-else
-    echo "===> Signing kernel modules with MOK key..."
-
-    SIGNED_COUNT=0
-
-    while IFS= read -r -d '' mod; do
-        echo "Signing ${mod}..."
-        SIGNED_COUNT=$((SIGNED_COUNT + 1))
-
-        if [[ "${mod}" == *.xz ]]; then
-            xz -d -- "${mod}" || {
-                echo "Failed to decompress ${mod}" >&2
-                exit 1
-            }
-
-            RAW_KO="${mod%.xz}"
-
-            "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${RAW_KO}" || {
-                echo "Failed to sign ${RAW_KO}" >&2
-                exit 1
-            }
-
-            # Recompress with the exact settings the kernel uses for its own
-            # in-tree modules (scripts/Makefile.modinst:
-            # `xz --check=crc32 --lzma2=dict=1MiB`). The in-kernel module
-            # decompressor (CONFIG_MODULE_DECOMPRESS) only understands these
-            # parameters; a stream produced by a plain `xz -9` (CRC64, 64 MiB
-            # dictionary) is rejected, so the module is never loaded. This is
-            # why the compressed NVIDIA modules used to silently fail to load
-            # while the uncompressed Mechrevo/ryzen_smu `.ko` modules worked.
-            xz -f --check=crc32 --lzma2=dict=1MiB -- "${RAW_KO}" || {
-                echo "Failed to recompress ${RAW_KO}" >&2
-                exit 1
-            }
-
-        elif [[ "${mod}" == *.zst ]]; then
-            zstd -d --rm -- "${mod}" || {
-                echo "Failed to decompress ${mod}" >&2
-                exit 1
-            }
-
-            RAW_KO="${mod%.zst}"
-
-            "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${RAW_KO}" || {
-                echo "Failed to sign ${RAW_KO}" >&2
-                exit 1
-            }
-
-            zstd -f --rm -- "${RAW_KO}" || {
-                echo "Failed to recompress ${RAW_KO}" >&2
-                exit 1
-            }
-
-        else
-            "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${mod}" || {
-                echo "Failed to sign ${mod}" >&2
-                exit 1
-            }
-        fi
-    done < <(
-        find \
-            "/usr/lib/modules/${KERNEL_VERSION}/extra" \
-            -type f \
-            \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' \) \
-            -print0
-    )
-
-    if ((SIGNED_COUNT == 0)); then
-        echo "ERROR: No kernel modules found to sign." >&2
-        exit 1
-    fi
-
-    depmod -a "${KERNEL_VERSION}"
-    echo "===> Signed ${SIGNED_COUNT} kernel modules successfully."
+    exit 1
 fi
+if [ ! -r "${MOK_KEY}" ]; then
+    echo "ERROR: MOK private key is not readable: ${MOK_KEY}" >&2
+    exit 1
+fi
+if [ ! -s "${MOK_KEY}" ]; then
+    echo "ERROR: MOK private key is empty: ${MOK_KEY}" >&2
+    exit 1
+fi
+if [ -z "${MOK_PUB}" ]; then
+    echo "ERROR: MOK public certificate was not found." >&2
+    exit 1
+fi
+if [ ! -f "${SIGN_FILE}" ]; then
+    echo "ERROR: sign-file does not exist: ${SIGN_FILE}" >&2
+    exit 1
+fi
+
+echo "===> Signing kernel modules with MOK key..."
+
+SIGNED_COUNT=0
+
+while IFS= read -r -d '' mod; do
+    echo "Signing ${mod}..."
+    SIGNED_COUNT=$((SIGNED_COUNT + 1))
+
+    if [[ "${mod}" == *.xz ]]; then
+        xz -d -- "${mod}" || {
+            echo "Failed to decompress ${mod}" >&2
+            exit 1
+        }
+
+        RAW_KO="${mod%.xz}"
+
+        "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${RAW_KO}" || {
+            echo "Failed to sign ${RAW_KO}" >&2
+            exit 1
+        }
+
+        # Recompress with the exact settings the kernel uses for its own
+        # in-tree modules (scripts/Makefile.modinst:
+        # `xz --check=crc32 --lzma2=dict=1MiB`). The in-kernel module
+        # decompressor (CONFIG_MODULE_DECOMPRESS) only understands these
+        # parameters; a stream produced by a plain `xz -9` (CRC64, 64 MiB
+        # dictionary) is rejected, so the module is never loaded. This is
+        # why the compressed NVIDIA modules used to silently fail to load
+        # while the uncompressed Mechrevo/ryzen_smu `.ko` modules worked.
+        xz -f --check=crc32 --lzma2=dict=1MiB -- "${RAW_KO}" || {
+            echo "Failed to recompress ${RAW_KO}" >&2
+            exit 1
+        }
+
+    elif [[ "${mod}" == *.zst ]]; then
+        zstd -d --rm -- "${mod}" || {
+            echo "Failed to decompress ${mod}" >&2
+            exit 1
+        }
+
+        RAW_KO="${mod%.zst}"
+
+        "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${RAW_KO}" || {
+            echo "Failed to sign ${RAW_KO}" >&2
+            exit 1
+        }
+
+        zstd -f --rm -- "${RAW_KO}" || {
+            echo "Failed to recompress ${RAW_KO}" >&2
+            exit 1
+        }
+
+    else
+        "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_PUB}" "${mod}" || {
+            echo "Failed to sign ${mod}" >&2
+            exit 1
+        }
+    fi
+done < <(
+    find \
+        "/usr/lib/modules/${KERNEL_VERSION}/extra" \
+        -type f \
+        \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' \) \
+        -print0
+)
+
+if ((SIGNED_COUNT == 0)); then
+    echo "ERROR: No kernel modules found to sign." >&2
+    exit 1
+fi
+
+depmod -a "${KERNEL_VERSION}"
+echo "===> Signed ${SIGNED_COUNT} kernel modules successfully."
