@@ -80,10 +80,16 @@ fi
 # the unprivileged `akmods` user and provides akmodsbuild, both of which are
 # required before any module can be built.
 echo "Installing akmods tooling and kernel-devel for ${KERNEL_VERSION}..."
-dnf5 install -y \
+if ! dnf5 install -y \
     akmods \
     kmodtool \
-    "kernel-devel-${KERNEL_VERSION}"
+    "kernel-devel-${KERNEL_VERSION}"; then
+    echo "WARNING: dnf5 could not install kernel-devel-${KERNEL_VERSION}; trying Kojipkgs fallback..." >&2
+    install_kernel_devel_from_koji "${KERNEL_VERSION}"
+    dnf5 install -y \
+        akmods \
+        kmodtool
+fi
 
 # Every kmodtool-generated akmod package runs this in its %post:
 #
