@@ -71,17 +71,6 @@
       extractVersionTemplate: "^v(?<version>.+)$",
       versioningTemplate: "semver",
     },
-    {
-      customType: "regex",
-      description: "bootc-image-builder digest in env and disk build workflow",
-      managerFilePatterns: [
-        "/^image-template\\.env$/",
-      ],
-      matchStrings: [
-        "BIB_IMAGE[:=]\\s*\"(?<depName>quay\\.io/centos-bootc/bootc-image-builder):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"",
-      ],
-      datasourceTemplate: "docker",
-    },
   ],
 
   packageRules: [
