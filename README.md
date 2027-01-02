@@ -84,7 +84,7 @@ The [build.yml](./.github/workflows/build.yml) Github Actions workflow creates y
 
 # Justfile Documentation
 
-The `Justfile` contains various commands and configurations for building and managing container images and virtual machine images using Podman and other utilities. It is also used inside Github Actions.
+The `Justfile` contains commands and configurations for building and managing container images using Podman and other utilities. It is also used inside Github Actions.
 
 ## Required Utilities
 
@@ -107,7 +107,6 @@ These are all sourced from the `image-template.env` file.
 
 - `image_name`: The name of the image (default: "kinoite").
 - `default_tag`: The default tag for the image (default: "latest").
-- `bib_image`: The Bootc Image Builder (BIB) image (default: "quay.io/centos-bootc/bootc-image-builder:latest").
 
 ## Building The Image
 
@@ -149,9 +148,7 @@ just rechunk $target_image $tag
 
 ### Switching to the locally built image for testing
 
-The image has to be in the containers-storage owned by root, to be able to rebase to it, see the `_rootful_load_image` recipe.
-
-`sudo just build` and `sudo just ostree-rechunk` builds directly as root and allows you to skip the transfer to the root containers-storage.
+For rebasing, the image must be in the root-owned containers-storage. Running `sudo just build` and `sudo just ostree-rechunk` builds it directly as root.
 
 You can rebase to all the images that are in your containers-storage:
 
@@ -166,42 +163,6 @@ sudo bootc switch --transport containers-storage localhost/myimage:latest
 ```
 
 and reboot your system!
-
-## Building and Running Virtual Machines and ISOs
-
-The below commands all build QCOW2 images. To produce or use a different type of image, substitute in the command with that type in the place of `qcow2`. The available types are `qcow2`, `iso`, and `raw`.
-
-### `just build-qcow2`
-
-Builds a QCOW2 virtual machine image.
-
-```bash
-just build-qcow2 $target_image $tag
-```
-
-### `just rebuild-qcow2`
-
-Rebuilds a QCOW2 virtual machine image.
-
-```bash
-just rebuild-vm $target_image $tag
-```
-
-### `just run-vm-qcow2`
-
-Runs a virtual machine from a QCOW2 image.
-
-```bash
-just run-vm-qcow2 $target_image $tag
-```
-
-### `just spawn-vm`
-
-Runs a virtual machine using systemd-vmspawn.
-
-```bash
-just spawn-vm rebuild="0" type="qcow2" ram="6G"
-```
 
 ## File Management
 
